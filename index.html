@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phone Installment Tracker</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --primary: #1f6feb;
+      --text: #0f172a;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #16a34a;
+      --warning: #eab308;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 32px auto;
+      padding: 0 16px 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      margin-bottom: 16px;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 16px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    input, select {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:disabled {
+      background: #f1f5f9;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+      transition: transform 0.05s ease, box-shadow 0.15s ease;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(31, 111, 235, 0.2);
+    }
+    button.secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: #f87171;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(248, 113, 113, 0.25);
+    }
+    button:active { transform: translateY(1px); }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .summary .pill {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .summary .label { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .summary .value { font-size: 18px; font-weight: 700; }
+    .summary .success { color: var(--success); }
+    .summary .warning { color: var(--warning); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: left;
+    }
+    th { background: #f8fafc; font-size: 13px; color: var(--muted); }
+    tbody tr:hover { background: #f1f5f9; }
+
+    .status-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-pill.paid { background: rgba(22, 163, 74, 0.12); color: var(--success); }
+    .status-pill.pending { background: rgba(234, 179, 8, 0.12); color: var(--warning); }
+
+    .muted { color: var(--muted); }
+    .text-right { text-align: right; }
+    .center { text-align: center; }
+
+    @media (max-width: 640px) {
+      th:nth-child(3), td:nth-child(3),
+      th:nth-child(4), td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>Installment Payment Tracker</h1>
+        <div class="muted">Track a 24‑month phone plan with quick updates.</div>
+      </div>
+      <div class="actions">
+        <button id="editBtn" class="secondary" type="button">Edit details</button>
+        <button id="resetBtn" class="danger" type="button">Reset plan</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2 style="margin:0 0 12px;">Phone details</h2>
+      <form id="detailsForm">
+        <label>
+          Phone name / model
+          <input type="text" id="phoneName" placeholder="Ex: iPhone 15" required>
+        </label>
+        <label>
+          Total price
+          <input type="number" id="totalPrice" placeholder="Ex: 1200" min="0" step="0.01" required>
+        </label>
+        <label>
+          Down payment
+          <input type="number" id="downPayment" placeholder="Ex: 200" min="0" step="0.01" value="0">
+        </label>
+        <label>
+          Start month
+          <input type="month" id="startMonth" required>
+        </label>
+        <div class="actions">
+          <button class="primary" type="submit">Save details</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 12px;">Summary</h2>
+      <div class="summary" id="summaryCards">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 12px;">Monthly schedule (24 months)</h2>
+      <div class="muted" style="margin-bottom:8px;">Toggle “Paid” to update totals.</div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Month</th>
+              <th>Due date</th>
+              <th class="text-right">Amount</th>
+              <th>Status</th>
+              <th class="center">Paid?</th>
+            </tr>
+          </thead>
+          <tbody id="monthsTable">
+            <!-- rows injected -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "phoneInstallmentPlan";
+    const MONTHS_COUNT = 24;
+
+    const form = document.getElementById("detailsForm");
+    const editBtn = document.getElementById("editBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const monthsTable = document.getElementById("monthsTable");
+    const summaryCards = document.getElementById("summaryCards");
+    const inputs = {
+      name: document.getElementById("phoneName"),
+      total: document.getElementById("totalPrice"),
+      down: document.getElementById("downPayment"),
+      start: document.getElementById("startMonth"),
+    };
+
+    const currency = (value) => new Intl.NumberFormat("en-PH", {
+      style: "currency",
+      currency: "PHP",
+    }).format(value || 0);
+
+    function loadPlan() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      try { return JSON.parse(raw); }
+      catch { return null; }
+    }
+
+    function savePlan(plan) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
+    }
+
+    function generateMonths({ totalPrice, downPayment, startMonth }) {
+      const principal = Math.max(totalPrice - downPayment, 0);
+      const monthly = principal / MONTHS_COUNT;
+      const startDate = new Date(startMonth + "-01T00:00:00");
+
+      return Array.from({ length: MONTHS_COUNT }, (_, i) => {
+        const due = new Date(startDate);
+        due.setMonth(startDate.getMonth() + i);
+        return {
+          id: i + 1,
+          label: due.toLocaleString("default", { month: "short", year: "numeric" }),
+          dueDate: due.toISOString().slice(0, 10),
+          amount: parseFloat(monthly.toFixed(2)),
+          paid: false,
+        };
+      });
+    }
+
+    function populateForm(plan) {
+      const { phone } = plan;
+      inputs.name.value = phone.name;
+      inputs.total.value = phone.totalPrice;
+      inputs.down.value = phone.downPayment;
+      inputs.start.value = phone.startMonth;
+    }
+
+    function setFormDisabled(disabled) {
+      Object.values(inputs).forEach((el) => el.disabled = disabled);
+    }
+
+    function renderSummary(plan) {
+      const paidAmount = plan.months.filter(m => m.paid).reduce((sum, m) => sum + m.amount, 0);
+      const totalPaid = plan.phone.downPayment + paidAmount;
+      const remaining = Math.max(plan.phone.totalPrice - totalPaid, 0);
+      const principal = Math.max(plan.phone.totalPrice - plan.phone.downPayment, 0);
+
+      summaryCards.innerHTML = `
+        <div class="pill">
+          <div class="label">Phone</div>
+          <div class="value">${plan.phone.name || "—"}</div>
+          <div class="muted">24-month plan</div>
+        </div>
+        <div class="pill">
+          <div class="label">Total price</div>
+          <div class="value">${currency(plan.phone.totalPrice)}</div>
+        </div>
+        <div class="pill">
+          <div class="label">Down payment</div>
+          <div class="value">${currency(plan.phone.downPayment)}</div>
+        </div>
+        <div class="pill">
+          <div class="label">Monthly amount</div>
+          <div class="value">${currency(principal / MONTHS_COUNT)}</div>
+          <div class="muted">Auto-calculated</div>
+        </div>
+        <div class="pill">
+          <div class="label">Paid so far</div>
+          <div class="value success">${currency(totalPaid)}</div>
+          <div class="muted">${plan.months.filter(m => m.paid).length} of ${MONTHS_COUNT} months</div>
+        </div>
+        <div class="pill">
+          <div class="label">Remaining balance</div>
+          <div class="value warning">${currency(remaining)}</div>
+        </div>
+      `;
+    }
+
+    function renderTable(plan) {
+      monthsTable.innerHTML = "";
+      plan.months.forEach((month) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${month.id}</td>
+          <td>${month.label}</td>
+          <td>${month.dueDate}</td>
+          <td class="text-right">${currency(month.amount)}</td>
+          <td>
+            <span class="status-pill ${month.paid ? "paid" : "pending"}">
+              ${month.paid ? "Paid" : "Pending"}
+            </span>
+          </td>
+          <td class="center">
+            <input type="checkbox" ${month.paid ? "checked" : ""} aria-label="Mark paid for ${month.label}">
+          </td>
+        `;
+        const checkbox = row.querySelector("input");
+        checkbox.addEventListener("change", () => {
+          month.paid = checkbox.checked;
+          savePlan(plan);
+          renderSummary(plan);
+          renderTable(plan);
+        });
+        monthsTable.appendChild(row);
+      });
+    }
+
+    function buildPlanFromForm() {
+      const phone = {
+        name: inputs.name.value.trim(),
+        totalPrice: parseFloat(inputs.total.value || "0"),
+        downPayment: parseFloat(inputs.down.value || "0"),
+        startMonth: inputs.start.value,
+      };
+      const months = generateMonths(phone);
+      return { phone, months };
+    }
+
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const plan = buildPlanFromForm();
+      savePlan(plan);
+      setFormDisabled(true);
+      renderSummary(plan);
+      renderTable(plan);
+    }
+
+    function handleEdit() {
+      setFormDisabled(false);
+      inputs.name.focus();
+    }
+
+    function handleReset() {
+      if (!confirm("Clear saved plan and start over?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      form.reset();
+      monthsTable.innerHTML = "";
+      summaryCards.innerHTML = "";
+      setFormDisabled(false);
+      inputs.start.value = new Date().toISOString().slice(0, 7);
+    }
+
+    // Init
+    form.addEventListener("submit", handleFormSubmit);
+    editBtn.addEventListener("click", handleEdit);
+    resetBtn.addEventListener("click", handleReset);
+    inputs.start.value = new Date().toISOString().slice(0, 7);
+
+    const existing = loadPlan();
+    if (existing) {
+      populateForm(existing);
+      setFormDisabled(true);
+      renderSummary(existing);
+      renderTable(existing);
+    }
+  </script>
+</body>
+</html>
